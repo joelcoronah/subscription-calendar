@@ -1,0 +1,14 @@
+[project]
+name = "subscription-calendar-backend"
+version = "0.1.0"
+description = "Núcleo hexagonal del calendario de suscripciones"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=8.3"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tests"]
+addopts = "-ra --strict-markers"
