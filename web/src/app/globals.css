@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+
+  --color-wall: #f1bfc9;
+  --color-wall-deep: #e5a3b1;
+  --color-paper: #ffffff;
+  --color-ink: #2a1b3d;
+  --color-ink-soft: #594869;
+  --color-line: #e3dbea;
+  --color-sunday: #c8102e;
+
+  /* Tintes de categoría: siempre con texto en tinta encima. */
+  --color-tint-sky: #bfe0f5;
+  --color-tint-mint: #bde8cf;
+  --color-tint-butter: #fbe08a;
+  --color-tint-lilac: #d9cbf7;
+  --color-tint-peach: #ffcda8;
+  --color-tint-fog: #e4e0ea;
+
+  --animate-turn-next: turn-next 200ms ease-out;
+  --animate-turn-prev: turn-prev 200ms ease-out;
+
+  @keyframes turn-next {
+    from { transform: translateX(16px); opacity: 0; }
+  }
+  @keyframes turn-prev {
+    from { transform: translateX(-16px); opacity: 0; }
+  }
+}
+
+/* Los dos extremos del eje de anchura de Archivo: titular y números de almanaque. */
+@utility type-wide {
+  font-stretch: 125%;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+@utility type-narrow {
+  font-stretch: 68%;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  body {
+    min-height: 100dvh;
+    background: var(--color-wall);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .btn {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    padding-inline: 1rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .btn:disabled {
+    opacity: 0.55;
+  }
+  .btn-solid {
+    background: var(--color-ink);
+    color: white;
+  }
+  .btn-solid:hover:not(:disabled) {
+    background: #45305f;
+  }
+  .btn-line {
+    box-shadow: inset 0 0 0 1.5px currentColor;
+  }
+  .btn-line:hover:not(:disabled) {
+    background: rgb(42 27 61 / 0.08);
+  }
+  .field {
+    width: 100%;
+    min-height: 2.75rem;
+    border: 1.5px solid #8d7f9c;
+    border-radius: 6px;
+    background: white;
+    padding-inline: 0.75rem;
+    font-size: 1rem;
+  }
+  .field[aria-invalid="true"] {
+    border-color: var(--color-sunday);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
