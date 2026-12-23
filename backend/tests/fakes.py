@@ -24,6 +24,13 @@ class InMemorySubscriptionRepository:
     def list_all(self) -> list[Subscription]:
         return list(self._items.values())
 
+    def update(self, subscription: Subscription) -> None:
+        if subscription.id in self._items:
+            self._items[subscription.id] = subscription
+
+    def delete(self, subscription_id: SubscriptionId) -> bool:
+        return self._items.pop(subscription_id, None) is not None
+
 
 class RecordingEmailNotifier:
     """Guarda los envíos; puede fallar para nombres concretos."""

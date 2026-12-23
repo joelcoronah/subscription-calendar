@@ -33,6 +33,14 @@ class SubscriptionRepository(Protocol):
 
     def list_all(self) -> Sequence[Subscription]: ...
 
+    def update(self, subscription: Subscription) -> None:
+        """Reemplaza la suscripción existente con el mismo ``id``."""
+        ...
+
+    def delete(self, subscription_id: SubscriptionId) -> bool:
+        """Elimina la suscripción. Devuelve ``False`` si no existía."""
+        ...
+
 
 class EmailNotifier(Protocol):
     def send_reminder(self, subscription: Subscription, billing_date: date) -> None:
