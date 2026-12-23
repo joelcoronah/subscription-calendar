@@ -5,7 +5,15 @@ from decimal import Decimal
 import pytest
 
 from application.ports import NewSubscription
-from application.use_cases import AddSubscription, ListSubscriptions, ProcessDueReminders
+from application.use_cases import (
+    AddSubscription,
+    DeleteSubscription,
+    GetBillingCalendar,
+    ListSubscriptions,
+    ProcessDueReminders,
+    SubscriptionNotFoundError,
+    UpdateSubscription,
+)
 from domain.models import (
     BillingCycle,
     InvalidSubscriptionError,
@@ -73,6 +81,96 @@ class TestListSubscriptions:
 
         assert ListSubscriptions(repo).execute(active_only=True) == [on]
         assert len(ListSubscriptions(repo).execute()) == 2
+
+
+class TestUpdateSubscription:
+    def test_applies_partial_changes_and_persists(self) -> None:
+        sub = make_subscription(name="Netflix", amount=Decimal("9.99"), category="video")
+        repo = InMemorySubscriptionRepository([sub])
+
+        updated = UpdateSubscription(repo).execute(
+            sub.id, {"amount": Decimal("12.99"), "category": None}
+        )
+
+        assert updated.amount == Decimal("12.99")
+        assert updated.category is None
+        assert updated.name == "Netflix"
+        assert repo.get(sub.id) == updated
+
+    def test_revalidates_invariants_and_keeps_original(self) -> None:
+        sub = make_subscription()
+        repo = InMemorySubscriptionRepository([sub])
+
+        with pytest.raises(InvalidSubscriptionError):
+            UpdateSubscription(repo).execute(sub.id, {"currency": "euro"})
+
+        assert repo.get(sub.id) == sub
+
+    def test_missing_subscription(self) -> None:
+        with pytest.raises(SubscriptionNotFoundError):
+            UpdateSubscription(InMemorySubscriptionRepository()).execute(FIXED_ID, {"name": "X"})
+
+    @pytest.mark.parametrize("field", ["id", "unknown"])
+    def test_rejects_non_updatable_fields(self, field: str) -> None:
+        sub = make_subscription()
+
+        with pytest.raises(ValueError, match=field):
+            UpdateSubscription(InMemorySubscriptionRepository([sub])).execute(sub.id, {field: 1})
+
+
+class TestDeleteSubscription:
+    def test_removes_subscription(self) -> None:
+        sub = make_subscription()
+        repo = InMemorySubscriptionRepository([sub])
+
+        DeleteSubscription(repo).execute(sub.id)
+
+        assert repo.get(sub.id) is None
+
+    def test_missing_subscription(self) -> None:
+        with pytest.raises(SubscriptionNotFoundError):
+            DeleteSubscription(InMemorySubscriptionRepository()).execute(FIXED_ID)
+
+
+class TestGetBillingCalendar:
+    def test_groups_charges_by_day_with_totals_per_currency(self) -> None:
+        netflix = make_subscription(name="Netflix", amount=Decimal("9.99"), next_billing_date=date(2026, 1, 15))
+        hbo = make_subscription(name="HBO", amount=Decimal("5.01"), next_billing_date=date(2026, 1, 15))
+        github = make_subscription(
+            name="GitHub", amount=Decimal("4"), currency="USD", next_billing_date=date(2026, 1, 3)
+        )
+        repo = InMemorySubscriptionRepository([netflix, hbo, github])
+
+        calendar = GetBillingCalendar(repo).execute(2026, 1)
+
+        assert (calendar.year, calendar.month) == (2026, 1)
+        assert calendar.days == {date(2026, 1, 3): [github], date(2026, 1, 15): [hbo, netflix]}
+        assert calendar.totals == {"EUR": Decimal("15.00"), "USD": Decimal("4")}
+
+    def test_projects_weekly_and_stale_anchors_into_month(self) -> None:
+        weekly = make_subscription(
+            name="Gym", amount=Decimal("10"), billing_cycle=BillingCycle.WEEKLY,
+            next_billing_date=date(2026, 1, 26),
+        )
+        monthly = make_subscription(name="Netflix", next_billing_date=date(2025, 12, 31))
+        repo = InMemorySubscriptionRepository([weekly, monthly])
+
+        calendar = GetBillingCalendar(repo).execute(2026, 2)
+
+        assert list(calendar.days) == [
+            date(2026, 2, 2), date(2026, 2, 9), date(2026, 2, 16), date(2026, 2, 23),
+            date(2026, 2, 28),  # 31-dic recortado a fin de febrero
+        ]
+        assert calendar.totals == {"EUR": Decimal("49.99")}
+
+    def test_ignores_inactive_and_out_of_month(self) -> None:
+        inactive = make_subscription(next_billing_date=date(2026, 1, 15), active=False)
+        future = make_subscription(next_billing_date=date(2026, 3, 1))
+        repo = InMemorySubscriptionRepository([inactive, future])
+
+        calendar = GetBillingCalendar(repo).execute(2026, 1)
+
+        assert calendar.days == {} and calendar.totals == {}
 
 
 class TestProcessDueReminders:

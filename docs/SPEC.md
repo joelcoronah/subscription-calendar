@@ -32,7 +32,7 @@ arquitectura. Es la referencia para las siguientes tareas (API, persistencia, fr
 - **Recordatorio:** una suscripción activa tiene recordatorio hoy si hay un cobro proyectado
   exactamente en `hoy + reminder_days_before`.
 
-## 2. API REST (futura)
+## 2. API REST
 
 Todos los cuerpos son JSON. Los importes viajan como string decimal (`"9.99"`) para no perder precisión.
 
@@ -45,7 +45,26 @@ Todos los cuerpos son JSON. Los importes viajan como string decimal (`"9.99"`) p
 | `GET`    | `/subscriptions/calendar?month=YYYY-MM`    | Cobros proyectados del mes agrupados por día, con total por moneda.         |
 | `POST`   | `/reminders/run`                           | Ejecuta el envío de recordatorios del día. Devuelve enviados y fallidos.    |
 
-Errores de validación del dominio → `422`.
+Errores de validación del dominio → `422`. Los campos desconocidos (incluido `id` en `POST`/`PATCH`)
+y los importes enviados como número JSON también son `422`.
+
+- `GET /subscriptions?active=false` devuelve solo las inactivas; sin el parámetro, todas.
+- `PATCH`: solo `category` admite `null`.
+- El calendario solo incluye suscripciones activas:
+
+```json
+{
+  "month": "2026-02",
+  "days": [{"date": "2026-02-28", "charges": [{"subscription_id": "…", "name": "Netflix", "amount": "9.99", "currency": "EUR"}]}],
+  "totals": {"EUR": "9.99"}
+}
+```
+
+- `POST /reminders/run` → `{"date": "2026-01-12", "sent": [ids], "failed": [ids]}`.
+
+Arranque local (desde `backend/`): `uv run uvicorn --app-dir src infrastructure.api.main:app --reload`.
+La base de datos SQLite se toma de `SUBSCRIPTIONS_DB_PATH` (por defecto `subscriptions.db`). CORS
+permite `http://localhost:3000`.
 
 ## 3. Arquitectura hexagonal
 
@@ -53,13 +72,13 @@ Errores de validación del dominio → `422`.
 backend/src/
 ├── domain/          # Núcleo: entidades y reglas puras. Solo biblioteca estándar.
 ├── application/     # Casos de uso + puertos (typing.Protocol).
-└── infrastructure/  # Adaptadores: FastAPI, base de datos, SMTP, Gmail. (pendiente)
+└── infrastructure/  # Adaptadores: api/ (FastAPI), db/ (SQLite), notifications/ (consola; SMTP y Gmail pendientes)
 ```
 
 | Capa             | Contiene                                                    | Puede importar                       |
 |------------------|-------------------------------------------------------------|--------------------------------------|
 | `domain`         | `Subscription`, enums, `schedule` (funciones puras)         | Solo la biblioteca estándar          |
-| `application`    | Puertos (`SubscriptionRepository`, `EmailNotifier`, `AccountSyncSource`) y casos de uso (`AddSubscription`, `ListSubscriptions`, `ProcessDueReminders`) | `domain`                             |
+| `application`    | Puertos (`SubscriptionRepository`, `EmailNotifier`, `AccountSyncSource`) y casos de uso (`AddSubscription`, `ListSubscriptions`, `UpdateSubscription`, `DeleteSubscription`, `GetBillingCalendar`, `ProcessDueReminders`) | `domain`                             |
 | `infrastructure` | Adaptadores que implementan los puertos y el punto de entrada HTTP | `application`, `domain`, librerías externas |
 
 **Regla de dependencias:** las dependencias apuntan siempre hacia adentro
@@ -73,4 +92,4 @@ Los tests unitarios usan *fakes* en memoria de los puertos, sin red ni base de d
 
 - Idempotencia de `POST /reminders/run` (no enviar dos veces el mismo recordatorio si se ejecuta dos veces el mismo día).
 - Avanzar y persistir `next_billing_date` cuando un cobro ya pasó.
-- Casos de uso de actualización, borrado, calendario y sincronización con Gmail.
+- Sincronización con Gmail (`AccountSyncSource`) y envío real por SMTP (hoy `ConsoleEmailNotifier` solo imprime en consola).
