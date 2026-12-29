@@ -24,6 +24,9 @@ un servidor apagado.
 - `src/lib/api.ts`: cliente de los endpoints de `docs/SPEC.md`.
 - `src/lib/demo.ts`: misma interfaz, en memoria.
 - `src/lib/schedule.ts` y `money.ts`: proyección de cobros e importes, sin dependencias.
+- `src/lib/services.ts`: icono de cada servicio a partir de su nombre (la API no guarda logo). Para
+  añadir uno, pon el PNG de 96×96 en `public/services/` y su línea en la tabla.
+- `src/app/globals.css`: colores, radios y sombras como tokens de Tailwind (`@theme`).
 - `src/components/`: interfaz.
 
 ## Comprobaciones

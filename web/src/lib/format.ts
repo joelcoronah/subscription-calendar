@@ -23,8 +23,6 @@ const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 export const monthName = (month: string) =>
   capitalize(formatDate(`${month}-01`, { month: "long" }));
 
-export const monthShort = (date: string) => formatDate(date, { month: "short" });
-
 /** "Jueves, 24 de diciembre" */
 export const longDate = (date: string) =>
   capitalize(formatDate(date, { weekday: "long", day: "numeric", month: "long" }));
@@ -33,6 +31,14 @@ export const longDate = (date: string) =>
 export const shortDate = (date: string) =>
   formatDate(date, { day: "numeric", month: "short", year: "numeric" });
 
-export function relativeDay(days: number): string {
+function relativeDay(days: number): string {
   return capitalize(new Intl.RelativeTimeFormat(LOCALE, { numeric: "auto" }).format(days, "day"));
+}
+
+/** "Mañana, 18 dic" o "Lunes, 21 dic". Con año solo si falta un año o más. */
+export function dueDate(date: string, daysAway: number): string {
+  const day =
+    daysAway <= 1 ? relativeDay(daysAway) : capitalize(formatDate(date, { weekday: "long" }));
+  const year = daysAway >= 365 ? "numeric" : undefined;
+  return `${day}, ${formatDate(date, { day: "numeric", month: "short", year })}`;
 }

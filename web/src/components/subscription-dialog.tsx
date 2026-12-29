@@ -101,9 +101,9 @@ export function SubscriptionDialog({
         event.preventDefault();
         if (!busy) onClose();
       }}
-      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100vw-2rem))] overflow-y-auto bg-paper p-5 text-ink backdrop:bg-ink/60 sm:p-7"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100vw-2rem))] overflow-y-auto rounded-card bg-paper px-5 pt-5 text-ink shadow-dialog backdrop:bg-ink/30 sm:px-7 sm:pt-7"
     >
-      <h2 id="dialog-title" className="text-2xl font-bold">
+      <h2 id="dialog-title" className="text-xl font-semibold tracking-tight">
         {existing ? `Editar ${existing.name}` : "Añadir suscripción"}
       </h2>
       {existing?.source === "gmail" && (
@@ -139,12 +139,12 @@ export function SubscriptionDialog({
         </Field>
 
         <fieldset className="col-span-6">
-          <legend className="mb-1 font-semibold">Se cobra</legend>
-          <div className="grid grid-cols-3">
+          <legend className="mb-1.5 text-sm font-medium">Se cobra</legend>
+          <div className="grid grid-cols-3 rounded-control bg-surface p-1">
             {CYCLES.map((cycle) => (
               <label
                 key={cycle}
-                className="-ml-[1.5px] flex min-h-11 cursor-pointer items-center justify-center border-[1.5px] border-[#8d7f9c] first:ml-0 first:rounded-l-md last:rounded-r-md has-checked:border-ink has-checked:bg-ink has-checked:font-semibold has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+                className="flex min-h-10 cursor-pointer items-center justify-center rounded-[9px] text-ink-soft has-checked:bg-paper has-checked:font-semibold has-checked:text-ink has-checked:shadow-badge has-focus-visible:outline-2 has-focus-visible:outline-ink"
               >
                 <input
                   type="radio"
@@ -221,7 +221,7 @@ export function SubscriptionDialog({
             className="size-5 accent-ink"
           />
           <span>
-            <span className="font-semibold">Activa</span>
+            <span className="font-medium">Activa</span>
             <span className="block text-sm text-ink-soft">
               Si la pausas, no cuenta en los totales ni envía avisos.
             </span>
@@ -229,18 +229,18 @@ export function SubscriptionDialog({
         </label>
 
         {failure && (
-          <p role="alert" className="col-span-6 font-semibold text-sunday">
+          <p role="alert" className="col-span-6 font-medium text-danger">
             {failure}
           </p>
         )}
 
-        <div className="col-span-6 mt-1 flex flex-wrap items-center gap-2 border-t border-line pt-5">
+        <div className="sticky bottom-0 col-span-6 flex flex-wrap items-center gap-2 border-t border-line bg-paper py-4">
           {existing && confirming ? (
             <>
               <p className="mr-auto">¿Eliminar {existing.name}? No se puede deshacer.</p>
               <button
                 type="button"
-                className="btn btn-line"
+                className="btn btn-soft"
                 disabled={busy}
                 onClick={() => setConfirming(false)}
               >
@@ -249,7 +249,7 @@ export function SubscriptionDialog({
               <button
                 type="button"
                 autoFocus
-                className="btn bg-sunday text-white"
+                className="btn bg-danger text-paper"
                 disabled={busy}
                 onClick={() => void run(() => onDelete(existing))}
               >
@@ -261,7 +261,7 @@ export function SubscriptionDialog({
               {existing && (
                 <button
                   type="button"
-                  className="btn btn-line text-sunday"
+                  className="btn btn-soft text-danger"
                   disabled={busy}
                   onClick={() => setConfirming(true)}
                 >
@@ -270,7 +270,7 @@ export function SubscriptionDialog({
               )}
               <button
                 type="button"
-                className="btn btn-line ml-auto"
+                className="btn btn-soft ml-auto"
                 disabled={busy}
                 onClick={onClose}
               >
@@ -314,7 +314,7 @@ function Field({
   const noteId = `${id}-note`;
   return (
     <div className={className}>
-      <label htmlFor={id} className="mb-1 block font-semibold">
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium">
         {label}
       </label>
       {children({
@@ -325,7 +325,7 @@ function Field({
         "aria-describedby": note ? noteId : undefined,
       })}
       {note && (
-        <p id={noteId} className={`mt-1 text-sm ${error ? "text-sunday" : "text-ink-soft"}`}>
+        <p id={noteId} className={`mt-1 text-sm ${error ? "text-danger" : "text-ink-soft"}`}>
           {note}
         </p>
       )}

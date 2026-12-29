@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { test } from "node:test";
-import { estimateSpend, parseAmountInput, sumByCurrency } from "./money.ts";
+import {
+  amountDue,
+  estimateSpend,
+  mainCurrency,
+  parseAmountInput,
+  sumByCurrency,
+} from "./money.ts";
 import {
   addMonths,
   billingDatesBetween,
@@ -8,6 +15,7 @@ import {
   upcomingCharges,
   weekdayIndex,
 } from "./schedule.ts";
+import { serviceInitial, serviceLogo } from "./services.ts";
 import type { Subscription } from "./types.ts";
 
 const sub = (overrides: Partial<Subscription>): Subscription => ({
@@ -107,4 +115,54 @@ test("valida el importe escrito a mano", () => {
   assert.equal(parseAmountInput(" 9,99 "), "9.99");
   assert.equal(parseAmountInput("0"), "0");
   for (const bad of ["", "-1", "1.234,50", "abc", "1e3"]) assert.equal(parseAmountInput(bad), null);
+});
+
+test("por pagar: en el mes en curso solo cuenta de hoy en adelante; en otro, el total", () => {
+  const charge = (amount: string, currency = "USD") => ({
+    subscription_id: "1",
+    name: "Netflix",
+    amount,
+    currency,
+  });
+  const calendar = {
+    month: "2026-12",
+    days: [
+      { date: "2026-12-02", charges: [charge("8.00")] },
+      { date: "2026-12-17", charges: [charge("12.99")] },
+      { date: "2026-12-28", charges: [charge("17.99"), charge("5.00", "EUR")] },
+    ],
+    totals: { EUR: "5.00", USD: "38.98" },
+  };
+  assert.deepEqual(amountDue(calendar, "2026-12-17"), { EUR: "5.00", USD: "30.98" });
+  assert.deepEqual(amountDue(calendar, "2026-12-29"), {});
+  assert.deepEqual(amountDue(calendar, "2026-11-30"), calendar.totals);
+  assert.deepEqual(amountDue(calendar, "2027-01-01"), calendar.totals);
+});
+
+test("la moneda principal es la más usada entre las activas", () => {
+  assert.equal(
+    mainCurrency([
+      sub({ currency: "USD" }),
+      sub({ currency: "MXN" }),
+      sub({ currency: "USD" }),
+      sub({ currency: "EUR", active: false }),
+      sub({ currency: "EUR", active: false }),
+      sub({ currency: "EUR", active: false }),
+    ]),
+    "USD",
+  );
+  assert.equal(mainCurrency([]), "EUR");
+});
+
+test("deduce el icono por palabras completas del nombre", () => {
+  assert.equal(serviceLogo("Spotify Familiar"), "/services/spotify.png");
+  assert.equal(serviceLogo("iCloud+ 200 GB"), "/services/icloud.png");
+  assert.equal(serviceLogo("Amazon Prime Video"), "/services/prime-video.png");
+  assert.equal(serviceLogo("Pineapple"), null);
+  assert.equal(serviceLogo("Gimnasio"), null);
+  assert.equal(serviceInitial("  ópera digital"), "O");
+  assert.equal(serviceInitial("+"), "?");
+  for (const name of ["Netflix", "HBO Max", "PS Plus", "1Password", "ChatGPT Plus"]) {
+    assert.ok(existsSync(new URL(`../../public${serviceLogo(name)}`, import.meta.url)), name);
+  }
 });
