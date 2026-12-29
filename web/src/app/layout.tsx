@@ -1,19 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 
-const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo" });
+const inter = Inter({ subsets: ["latin"], axes: ["opsz"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: "Calendario de suscripciones",
-  description: "Qué suscripciones se cobran cada día, cuánto suman al mes y qué viene después.",
+  title: "Suscripciones",
+  description: "Qué suscripciones se cobran cada día, cuánto queda por pagar este mes y qué viene después.",
 };
 
-export const viewport: Viewport = { themeColor: "#f1bfc9" };
+export const viewport: Viewport = { themeColor: "#ffffff" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" className={archivo.variable}>
+    <html lang="es" className={inter.variable}>
       <body>{children}</body>
     </html>
   );

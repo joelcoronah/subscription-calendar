@@ -1,7 +1,6 @@
-import { formatMoney, longDate } from "@/lib/format";
-import { sumByCurrency } from "@/lib/money";
+import { CYCLE_LABEL, longDate } from "@/lib/format";
 import type { Subscription } from "@/lib/types";
-import { categoryTint } from "./category";
+import { SubscriptionRow } from "./subscription-row";
 
 export function DayDetail({
   date,
@@ -14,54 +13,38 @@ export function DayDetail({
   onEdit: (subscription: Subscription) => void;
   onAdd: () => void;
 }) {
-  const totals = Object.entries(sumByCurrency(charges));
-
   return (
-    <section aria-labelledby="day-title" className="mt-1 bg-paper p-4 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <h3 id="day-title" className="text-xl font-bold">
+    <section
+      aria-labelledby="day-title"
+      className="mt-8 rounded-panel bg-surface py-2 pr-2 pl-4"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="day-title" className="font-semibold">
           {longDate(date)}
-        </h3>
-        <button type="button" className="btn btn-line" onClick={onAdd}>
-          Añadir en este día
+        </h2>
+        <button
+          type="button"
+          onClick={onAdd}
+          className="min-h-11 rounded-control px-3 text-sm font-medium text-ink-soft hover:bg-ink/4 hover:text-ink"
+        >
+          Añadir
+          <span className="sr-only"> suscripción en este día</span>
         </button>
       </div>
       {charges.length === 0 ? (
-        <p className="mt-2 text-ink-soft">No se cobra nada este día.</p>
+        <p className="pb-2 text-sm text-ink-soft">No se cobra nada este día.</p>
       ) : (
-        <>
-          <ul className="mt-3">
-            {charges.map((s) => (
-              <li key={s.id}>
-                <button
-                  type="button"
-                  onClick={() => onEdit(s)}
-                  className="flex min-h-11 w-full items-center gap-3 border-t border-line py-2 text-left hover:bg-ink/5"
-                >
-                  <span aria-hidden className={`size-4 shrink-0 ${categoryTint(s.category)}`} />
-                  <span className="min-w-0 flex-1 truncate">
-                    <span className="sr-only">Editar </span>
-                    <span className="font-semibold">{s.name}</span>
-                    {s.category && <span className="text-ink-soft"> {s.category}</span>}
-                  </span>
-                  <span className="tabular-nums">{formatMoney(s.amount, s.currency)}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          {charges.length > 1 && (
-            <p className="flex justify-between gap-4 border-t-2 border-ink pt-2 font-bold">
-              Total del día
-              <span className="text-right tabular-nums">
-                {totals.map(([currency, amount]) => (
-                  <span key={currency} className="block">
-                    {formatMoney(amount, currency)}
-                  </span>
-                ))}
-              </span>
-            </p>
-          )}
-        </>
+        <ul className="pr-2">
+          {charges.map((s) => (
+            <li key={s.id}>
+              <SubscriptionRow
+                subscription={s}
+                detail={[CYCLE_LABEL[s.billing_cycle], s.category].filter(Boolean).join(", ")}
+                onEdit={onEdit}
+              />
+            </li>
+          ))}
+        </ul>
       )}
     </section>
   );

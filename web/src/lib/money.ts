@@ -2,7 +2,7 @@
  * Los importes llegan como string decimal. Se suman como enteros (diezmilésimas) y solo
  * se convierten a número con decimales al mostrarlos. Nunca se mezclan monedas.
  */
-import type { BillingCycle, Subscription } from "./types";
+import type { BillingCalendar, BillingCycle, Subscription } from "./types";
 
 const SCALE = 10_000;
 
@@ -27,6 +27,25 @@ export function sumByCurrency(
   return Object.fromEntries(
     [...units].sort(([a], [b]) => a.localeCompare(b)).map(([c, u]) => [c, toDecimalString(u)]),
   );
+}
+
+/**
+ * Lo que queda por cobrar en el mes en curso, con los cobros de hoy incluidos.
+ * En cualquier otro mes, su total.
+ */
+export function amountDue(calendar: BillingCalendar, today: string): Record<string, string> {
+  if (calendar.month !== today.slice(0, 7)) return calendar.totals;
+  return sumByCurrency(calendar.days.filter((d) => d.date >= today).flatMap((d) => d.charges));
+}
+
+/** La moneda con más suscripciones activas: la que se muestra en grande. */
+export function mainCurrency(subscriptions: Pick<Subscription, "active" | "currency">[]): string {
+  const counts = new Map<string, number>();
+  for (const { active, currency } of subscriptions) {
+    if (active) counts.set(currency, (counts.get(currency) ?? 0) + 1);
+  }
+  const ranked = [...counts].sort(([a, x], [b, y]) => y - x || a.localeCompare(b));
+  return ranked[0]?.[0] ?? "EUR";
 }
 
 export interface SpendEstimate {

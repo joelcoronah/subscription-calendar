@@ -1,45 +1,31 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
-  --color-wall: #f1bfc9;
-  --color-wall-deep: #e5a3b1;
   --color-paper: #ffffff;
-  --color-ink: #2a1b3d;
-  --color-ink-soft: #594869;
-  --color-line: #e3dbea;
-  --color-sunday: #c8102e;
+  --color-surface: #f3f3f5;
+  --color-ink: #111111;
+  --color-ink-soft: #68686e;
+  --color-ink-faint: #818184;
+  --color-line: rgb(21 23 25 / 0.1);
+  /* Único color con tono: solo para errores y para eliminar. */
+  --color-danger: #b3261e;
 
-  /* Tintes de categoría: siempre con texto en tinta encima. */
-  --color-tint-sky: #bfe0f5;
-  --color-tint-mint: #bde8cf;
-  --color-tint-butter: #fbe08a;
-  --color-tint-lilac: #d9cbf7;
-  --color-tint-peach: #ffcda8;
-  --color-tint-fog: #e4e0ea;
+  --color-wire: #d6d6da;
+  --color-wire-shade: #a9a9af;
 
-  --animate-turn-next: turn-next 200ms ease-out;
-  --animate-turn-prev: turn-prev 200ms ease-out;
+  --radius-control: 12px;
+  --radius-panel: 16px;
+  --radius-card: 22px;
 
-  @keyframes turn-next {
-    from { transform: translateX(16px); opacity: 0; }
-  }
-  @keyframes turn-prev {
-    from { transform: translateX(-16px); opacity: 0; }
-  }
-}
-
-/* Los dos extremos del eje de anchura de Archivo: titular y números de almanaque. */
-@utility type-wide {
-  font-stretch: 125%;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-}
-@utility type-narrow {
-  font-stretch: 68%;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  --shadow-badge: 0 0 0 1px rgb(21 23 25 / 0.06), 0 1px 3px rgb(21 23 25 / 0.12);
+  /* Borde de la hoja, dos hojas más asomando por debajo y una sombra ambiental muy suave. */
+  --shadow-card:
+    0 0 0 1px var(--color-line), 0 5px 0 -1px var(--color-paper), 0 5px 0 0 var(--color-line),
+    0 10px 0 -2px var(--color-paper), 0 10px 0 -1px var(--color-line),
+    0 24px 40px -16px rgb(21 23 25 / 0.12);
+  --shadow-dialog: 0 10px 60px rgb(21 23 25 / 0.14);
 }
 
 @layer base {
@@ -48,16 +34,18 @@
   }
   body {
     min-height: 100dvh;
-    background: var(--color-wall);
+    background: var(--color-paper);
     color: var(--color-ink);
     font-family: var(--font-sans);
+    letter-spacing: -0.011em;
+    -webkit-font-smoothing: antialiased;
   }
   button:not(:disabled),
   summary {
     cursor: pointer;
   }
   :focus-visible {
-    outline: 3px solid var(--color-ink);
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
   }
 }
@@ -68,46 +56,49 @@
     min-height: 2.75rem;
     align-items: center;
     justify-content: center;
-    border-radius: 6px;
+    border-radius: var(--radius-control);
     padding-inline: 1rem;
     font-weight: 600;
     white-space: nowrap;
   }
   .btn:disabled {
-    opacity: 0.55;
+    opacity: 0.5;
   }
   .btn-solid {
     background: var(--color-ink);
-    color: white;
+    color: var(--color-paper);
   }
   .btn-solid:hover:not(:disabled) {
-    background: #45305f;
+    background: #2c2c2e;
   }
-  .btn-line {
-    box-shadow: inset 0 0 0 1.5px currentColor;
+  .btn-soft {
+    background: var(--color-surface);
   }
-  .btn-line:hover:not(:disabled) {
-    background: rgb(42 27 61 / 0.08);
+  .btn-soft:hover:not(:disabled) {
+    background: #e9e9ec;
+  }
+  .btn-icon {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    border-radius: 9999px;
+    color: var(--color-ink-soft);
+  }
+  .btn-icon:hover {
+    background: var(--color-surface);
+    color: var(--color-ink);
   }
   .field {
     width: 100%;
     min-height: 2.75rem;
-    border: 1.5px solid #8d7f9c;
-    border-radius: 6px;
-    background: white;
-    padding-inline: 0.75rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    padding-inline: 0.875rem;
     font-size: 1rem;
   }
   .field[aria-invalid="true"] {
-    border-color: var(--color-sunday);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    border-color: var(--color-danger);
   }
 }

@@ -1,15 +1,24 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { API_URL, ApiError, ApiUnreachableError, api } from "@/lib/api";
 import { createDemoClient } from "@/lib/demo";
+import { amountDue, mainCurrency } from "@/lib/money";
 import { shiftMonth, todayIso } from "@/lib/schedule";
 import type { BillingCalendar, NewSubscription, Subscription } from "@/lib/types";
+import { CalendarCard } from "./calendar-card";
 import { DayDetail } from "./day-detail";
-import { MonthSheet } from "./month-sheet";
-import { SpendSummary, UpcomingList } from "./side-panel";
+import { MonthSummary } from "./month-summary";
 import { SubscriptionDialog, type DialogTarget } from "./subscription-dialog";
 import { SubscriptionList } from "./subscription-list";
+import { UpcomingList } from "./upcoming-list";
 
 type Source = "api" | "demo";
 
@@ -43,14 +52,24 @@ export function CalendarApp() {
   return today ? <Workspace today={today} /> : <Loading />;
 }
 
+/** Una sola columna, pensada para el móvil y centrada en pantallas grandes. */
+function Screen({ action, children }: { action?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="mx-auto w-full max-w-[26.25rem] px-4 pb-16">
+      <header className="relative flex h-16 items-center justify-center">
+        <h1 className="text-[1.0625rem] font-semibold">Suscripciones</h1>
+        {action}
+      </header>
+      {children}
+    </div>
+  );
+}
+
 function Loading() {
   return (
-    <div className="mx-auto max-w-[88rem] p-4 sm:p-6 lg:p-8">
-      <h1 className="text-lg font-bold">Calendario de suscripciones</h1>
-      <p className="mt-8 grid min-h-[60vh] place-items-center bg-paper text-ink-soft">
-        Cargando el calendario…
-      </p>
-    </div>
+    <Screen>
+      <p className="grid min-h-[60vh] place-items-center text-ink-soft">Cargando el calendario…</p>
+    </Screen>
   );
 }
 
@@ -63,8 +82,7 @@ function Workspace({ today }: { today: string }) {
   const [error, setError] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   const [month, setMonth] = useState(today.slice(0, 7));
-  const [direction, setDirection] = useState<"next" | "prev" | null>(null);
-  const [selected, setSelected] = useState<string | null>(today);
+  const [selected, setSelected] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DialogTarget | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const hasConnected = useRef(false);
@@ -105,10 +123,8 @@ function Workspace({ today }: { today: string }) {
   }, [notice]);
 
   function goToMonth(target: string) {
-    if (target === month) return;
-    setDirection(target > month ? "next" : "prev");
     setMonth(target);
-    setSelected(target === today.slice(0, 7) ? today : null);
+    setSelected(null);
   }
 
   function showDemo() {
@@ -176,89 +192,92 @@ function Workspace({ today }: { today: string }) {
   // Mientras llega otro mes no se pintan los cobros del anterior bajo el título nuevo.
   const current = data?.calendar.month === month ? data : null;
   const chargesByDate = current && groupByDate(current);
+  const loading = !current && !error;
   const edit = (subscription: Subscription) => setDialog({ kind: "edit", subscription });
+  const add = (date: string) => setDialog({ kind: "create", date });
 
   return (
-    <div className="mx-auto max-w-[88rem] p-4 sm:p-6 lg:p-8">
-      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <h1 className="text-lg font-bold">Calendario de suscripciones</h1>
-        <div className="flex flex-wrap items-center gap-2">
-          {source === "api" && (
-            <button type="button" className="btn btn-line" onClick={showDemo}>
-              Ver datos de ejemplo
-            </button>
-          )}
-          <button
-            type="button"
-            className="btn btn-solid"
-            disabled={!data}
-            onClick={() => setDialog({ kind: "create", date: selected ?? today })}
-          >
-            Añadir suscripción
-          </button>
-        </div>
-      </header>
-
-      {source === "demo" && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-tint-butter px-4 py-3">
-          <p className="max-w-[70ch]">
-            <strong>Estás viendo datos de ejemplo.</strong>{" "}
-            {offline && <>El servidor {API_URL} no responde. </>}
-            Puedes probarlo todo; los cambios se pierden al recargar la página.
-          </p>
-          <button type="button" className="btn btn-line" disabled={checking} onClick={connect}>
-            {checking ? "Conectando…" : "Conectar con el servidor"}
-          </button>
-        </div>
-      )}
-
-      {error && (
-        <div
-          role="alert"
-          className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-paper px-4 py-3"
+    <Screen
+      action={
+        <button
+          type="button"
+          aria-label="Añadir suscripción"
+          className="btn-icon absolute -right-2 disabled:opacity-50"
+          disabled={!data}
+          onClick={() => add(selected ?? today)}
         >
-          <p className="max-w-[70ch]">
-            <strong className="text-sunday">No se pudieron cargar los datos.</strong> {error}
-          </p>
-          <button type="button" className="btn btn-line" onClick={reload}>
-            Reintentar
-          </button>
-        </div>
-      )}
+          <svg
+            aria-hidden
+            viewBox="0 0 20 20"
+            className="size-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          >
+            <path d="M10 4v12M4 10h12" />
+          </svg>
+        </button>
+      }
+    >
+      <main>
+        {source === "demo" && (
+          <Banner action={checking ? "Conectando…" : "Conectar"} busy={checking} onAction={connect}>
+            <strong className="font-semibold text-ink">Son datos de ejemplo.</strong>{" "}
+            {offline && <>El servidor no responde. </>}
+            Los cambios no se guardan.
+          </Banner>
+        )}
+        {error && (
+          <Banner role="alert" action="Reintentar" onAction={reload}>
+            <strong className="font-semibold text-danger">No se pudieron cargar los datos.</strong>{" "}
+            {error}
+          </Banner>
+        )}
 
-      <main className="mt-6 grid gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="min-w-0">
-          <MonthSheet
-            month={month}
-            today={today}
-            chargesByDate={chargesByDate}
-            totals={current?.calendar.totals ?? {}}
-            loading={!current && !error}
-            direction={direction}
-            selected={selected}
-            onSelect={setSelected}
+        <MonthSummary
+          month={month}
+          today={today}
+          amounts={current && amountDue(current.calendar, today)}
+          currency={mainCurrency(subscriptions ?? [])}
+          loading={loading}
+        />
+        <CalendarCard
+          month={month}
+          today={today}
+          chargesByDate={chargesByDate}
+          loading={loading}
+          selected={selected}
+          onSelect={(date) => setSelected(date === selected ? null : date)}
+          onPrevious={() => goToMonth(shiftMonth(month, -1))}
+          onNext={() => goToMonth(shiftMonth(month, 1))}
+          onToday={() => goToMonth(today.slice(0, 7))}
+        />
+        {selected && chargesByDate && (
+          <DayDetail
+            date={selected}
+            charges={chargesByDate.get(selected) ?? []}
             onEdit={edit}
-            onPrevious={() => goToMonth(shiftMonth(month, -1))}
-            onNext={() => goToMonth(shiftMonth(month, 1))}
-            onToday={() => goToMonth(today.slice(0, 7))}
+            onAdd={() => add(selected)}
           />
-          {selected && chargesByDate && (
-            <DayDetail
-              date={selected}
-              charges={chargesByDate.get(selected) ?? []}
-              onEdit={edit}
-              onAdd={() => setDialog({ kind: "create", date: selected })}
-            />
-          )}
-        </div>
-
-        <aside className="flex flex-col gap-10" aria-label="Resumen">
-          <SpendSummary subscriptions={subscriptions} />
-          <UpcomingList subscriptions={subscriptions} today={today} onEdit={edit} />
-        </aside>
-
+        )}
+        <UpcomingList
+          subscriptions={subscriptions}
+          today={today}
+          onEdit={edit}
+          onAdd={() => add(today)}
+        />
         {subscriptions && (
           <SubscriptionList subscriptions={subscriptions} today={today} onEdit={edit} />
+        )}
+        {source === "api" && (
+          <button
+            type="button"
+            className="mt-6 min-h-11 text-sm text-ink-soft underline underline-offset-4 hover:text-ink"
+            onClick={showDemo}
+          >
+            Ver datos de ejemplo
+          </button>
         )}
       </main>
 
@@ -266,7 +285,9 @@ function Workspace({ today }: { today: string }) {
         role="status"
         className="pointer-events-none fixed inset-x-0 bottom-6 z-20 flex justify-center px-4"
       >
-        {notice && <p className="rounded-md bg-ink px-4 py-3 font-semibold text-white">{notice}</p>}
+        {notice && (
+          <p className="rounded-control bg-ink px-4 py-3 text-sm font-medium text-paper">{notice}</p>
+        )}
       </div>
 
       {dialog && (
@@ -280,6 +301,37 @@ function Workspace({ today }: { today: string }) {
           onDelete={remove}
         />
       )}
+    </Screen>
+  );
+}
+
+function Banner({
+  role,
+  action,
+  busy = false,
+  onAction,
+  children,
+}: {
+  role?: "alert";
+  action: string;
+  busy?: boolean;
+  onAction: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      role={role}
+      className="mb-2 flex items-center gap-3 rounded-panel bg-surface py-1.5 pr-1.5 pl-4 text-[0.8125rem] leading-snug text-ink-soft"
+    >
+      <p className="min-w-0 flex-1 py-1.5 break-words">{children}</p>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={onAction}
+        className="min-h-11 shrink-0 rounded-control px-3 font-semibold text-ink hover:bg-ink/4 disabled:opacity-50"
+      >
+        {action}
+      </button>
     </div>
   );
 }
